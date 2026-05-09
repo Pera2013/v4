@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REELFORGE TURBO | 2026 AI Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@900&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background-color: #030303; color: #fff; font-family: 'IBM Plex Sans', sans-serif; overflow-x: hidden; }
+        .font-display { font-family: 'Unbounded', sans-serif; }
+        .glow-btn { box-shadow: 0 0 20px rgba(34, 211, 238, 0.3); }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        @keyframes pulse-fast { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .loading-pulse { animation: pulse-fast 0.8s infinite; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div class="max-w-[1200px] mx-auto px-6 py-8">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-10">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-cyan-500 flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.5)]">
+                    <i data-lucide="zap" class="w-6 h-6 text-black fill-current"></i>
+                </div>
+                <h2 class="font-display text-xl tracking-tighter">REELFORGE <span class="text-cyan-400">TURBO</span></h2>
+            </div>
+            <div class="flex gap-2 glass p-1 rounded-full">
+                <button id="modeFast" onclick="setMode('fast')" class="px-4 py-1.5 rounded-full text-[10px] font-bold bg-cyan-500 text-black transition-all">FAST</button>
+                <button id="modeHQ" onclick="setMode('hq')" class="px-4 py-1.5 rounded-full text-[10px] font-bold text-white/50 hover:text-white transition-all">ULTRA HQ</button>
+            </div>
+        </header>
+
+        <div class="grid lg:grid-cols-2 gap-12 items-start">
+            <!-- Left: Controls -->
+            <div class="space-y-6">
+                <h1 class="text-5xl lg:text-7xl font-display leading-tight">Instant <br><span class="text-cyan-500">Realism.</span></h1>
+                
+                <div class="relative">
+                    <textarea id="promptInput" placeholder="LeBron James playing golf, hyper-realistic photography, 8k..." 
+                        class="w-full h-40 bg-white/5 border border-white/10 rounded-3xl p-6 text-lg focus:border-cyan-500 outline-none transition-all resize-none"></textarea>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="generate()" id="genBtn" class="flex-[3] h-16 rounded-2xl bg-cyan-500 text-black font-black text-lg flex items-center justify-center gap-3 active:scale-95 transition-all glow-btn">
+                        <i data-lucide="wand-2"></i> CREATE IMAGE
+                    </button>
+                    <button onclick="generate()" id="regenBtn" class="flex-1 h-16 rounded-2xl glass hover:bg-white/10 flex items-center justify-center hidden">
+                        <i data-lucide="refresh-cw" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: The Reel Preview -->
+            <div class="flex justify-center">
+                <div class="relative w-full max-w-[380px] aspect-[9/16] rounded-[3rem] p-3 border-4 border-white/10 bg-neutral-900 shadow-2xl overflow-hidden">
+                    <div id="loader" class="hidden absolute inset-0 z-20 bg-black/80 flex flex-col items-center justify-center">
+                        <div class="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+                        <p class="text-cyan-500 font-bold tracking-widest text-xs loading-pulse">GENERATING...</p>
+                    </div>
+
+                    <img id="outputImage" src="" class="w-full h-full object-cover rounded-[2.5rem] hidden opacity-0 transition-opacity duration-500">
+                    
+                    <!-- Floating Actions -->
+                    <div id="actions" class="hidden absolute bottom-8 left-0 right-0 px-8 flex gap-3 z-30">
+                        <button onclick="downloadImage()" class="flex-1 h-12 rounded-full glass hover:bg-white/20 flex items-center justify-center gap-2 font-bold text-xs">
+                            <i data-lucide="download" class="w-4 h-4"></i> SAVE
+                        </button>
+                        <button class="w-12 h-12 rounded-full bg-cyan-500 text-black flex items-center justify-center">
+                            <i data-lucide="share-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        let currentMode = 'fast';
+        let currentImgUrl = "";
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('modeFast').className = mode === 'fast' ? 'px-4 py-1.5 rounded-full text-[10px] font-bold bg-cyan-500 text-black' : 'px-4 py-1.5 rounded-full text-[10px] font-bold text-white/50';
+            document.getElementById('modeHQ').className = mode === 'hq' ? 'px-4 py-1.5 rounded-full text-[10px] font-bold bg-cyan-500 text-black' : 'px-4 py-1.5 rounded-full text-[10px] font-bold text-white/50';
+        }
+
+        async function generate() {
+            const prompt = document.getElementById('promptInput').value;
+            if(!prompt) return alert("Write a prompt first, bro!");
+
+            const img = document.getElementById('outputImage');
+            const loader = document.getElementById('loader');
+            const actions = document.getElementById('actions');
+            const regenBtn = document.getElementById('regenBtn');
+
+            loader.classList.remove('hidden');
+            img.classList.add('hidden');
+            img.style.opacity = "0";
+
+            // 2026 Realistic Prompt Engineering (Automatic)
+            const qualityString = currentMode === 'hq' 
+                ? "highly detailed photorealistic, 8k, raw photo, masterwork, perfect anatomy, high-end camera lens" 
+                : "realistic, high quality, fast render";
+            
+            const seed = Math.floor(Math.random() * 999999);
+            const model = currentMode === 'hq' ? 'flux' : 'flux-pro'; // Pro handles realism better
+            
+            currentImgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt + ", " + qualityString)}?width=1080&height=1920&seed=${seed}&model=${model}&nologo=true`;
+
+            const testImg = new Image();
+            testImg.crossOrigin = "anonymous";
+            testImg.src = currentImgUrl;
+            
+            testImg.onload = () => {
+                img.src = currentImgUrl;
+                img.classList.remove('hidden');
+                setTimeout(() => { img.style.opacity = "1"; }, 50);
+                loader.classList.add('hidden');
+                actions.classList.remove('hidden');
+                regenBtn.classList.remove('hidden');
+            };
+        }
+
+        function downloadImage() {
+            const a = document.createElement('a');
+            a.href = currentImgUrl;
+            a.download = `reelforge-turbo-${Date.now()}.jpg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
